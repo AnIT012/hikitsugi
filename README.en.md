@@ -15,14 +15,14 @@ It leaves out general knowledge and the story of how the conversation got here. 
 
 | Edition | File | Where it goes |
 |---|---|---|
-| Web (paste into settings) | [`WEB.en.md`](hikitsugi/WEB.en.md) (English, 1,455 chars) / [`WEB.md`](hikitsugi/WEB.md) (Japanese, 1,090 chars) | Paste into the current chat, or into ChatGPT, Claude or Gemini settings. Fits ChatGPT's 1,500-character custom instruction limit |
+| Web (paste into settings) | [`WEB.en.md`](hikitsugi/WEB.en.md) (English, 1,466 chars) / [`WEB.md`](hikitsugi/WEB.md) (Japanese, 1,194 chars) | Paste into the current chat, or into ChatGPT, Claude or Gemini settings. Fits ChatGPT's 1,500-character custom instruction limit |
 | Lite (always loaded) | [`ALWAYS.md`](hikitsugi/ALWAYS.md) | Claude Code `CLAUDE.md`, Codex `AGENTS.md`, and similar |
 | Full (the skill) | [`SKILL.md`](hikitsugi/SKILL.md) and [`references/`](hikitsugi/references/) | Any AI that loads skills |
 | Check (CLI) | `hikitsugi-check` | Checks a handoff for gaps and leaked secrets without spending AI tokens |
 
 The handoff follows the language of the conversation: `[decided]` `[assumed]` `[rejected]` in English, `[確定]` `[仮定]` `[やめた]` in Japanese.
 
-## Try it
+## How to use
 
 **1. Try it once (no setup)**
 
@@ -30,7 +30,7 @@ The handoff follows the language of the conversation: `[decided]` `[assumed]` `[
 2. Paste it straight into your current long chat, then send "handoff".
 3. Paste the code block you get into a new chat, on the same AI or a different one.
 
-This works even if your custom instructions are already full, or if you want to try before opening any settings.
+This also works when your custom instructions are already full.
 
 **2. Like it? Put it in your settings**
 
@@ -44,7 +44,7 @@ If the new chat starts to forget the reply format or prohibitions, send "Re-read
 npx skills add AnIT012/hikitsugi -g -a claude-code
 ```
 
-That is enough for "handoff" to work. Only if you want it to trigger even more reliably, also load the always-on edition (`ALWAYS.md`) (optional):
+After this command, sending "handoff" is all it takes. To trigger it more reliably every time, also load the always-on edition (`ALWAYS.md`) (optional).
 
 ```bash
 echo '@~/.claude/skills/hikitsugi/ALWAYS.md' >> ~/.claude/CLAUDE.md
@@ -78,12 +78,13 @@ Read the following, follow the INDEX, do not re-propose anything under [rejected
 - [decided] one projector is available
 - [assumed] a second one is available too (overturned if: the office says no, then run with one)
 ```
-If the chat drifts, send: Re-read the rules in the INDEX at the start of this chat
+
+After the code block comes one line: "If the chat drifts, send: Re-read the rules in the INDEX at the start of this chat".
 
 | Field | What goes in it |
 |---|---|
-| `rules` | Reply format, tone, prohibitions, skills and work rules in use, quoted verbatim |
-| `corrections` | Wording you corrected during the conversation |
+| `rules` | Reply format, tone, prohibitions, skills and work rules in use, quoted verbatim. Two or more go one per line |
+| `corrections` | Wording you corrected during the conversation. Two or more go one per line |
 | `env` | The previous AI's role, tools and environment ("logged-in browser", "can edit files in Dropbox") |
 | `facts` | Facts, dates and numbers that belong to no single topic |
 | `topics` | One line per topic with its state, marked active or on hold |
@@ -92,13 +93,17 @@ If the chat drifts, send: Re-read the rules in the INDEX at the start of this ch
 
 With only one topic, the `# topic:` heading is omitted and its fields go straight under the INDEX. Empty INDEX fields say "none" instead of disappearing.
 
-## Why this shape
+## Design notes
 
-- **Leave out what an AI can fill in**: the next AI already knows general facts and can do without the backstory. Every extra line buries the decisions and prohibitions.
-- **Split by topic**: long conversations mix several topics. Squeezing them into one summary lets old numbers and rejected ideas leak into the current state, so each topic holds only where it stands now.
-- **Quote, do not paraphrase**: a summarized rule loses its edges. "Bold conclusion first, end with one question" turns into "be concise". Rules and corrections are kept as quotes.
-- **Works with nothing installed on the other side**: the first line tells the receiver how to read the handoff, so it works even when the next AI is from another company and has no skill installed.
-- **A place to come back to**: when rules start to slip a few messages later, "Re-read the rules in the INDEX at the start of this chat" brings the chat back to them.
+General knowledge and backstory are left out. The next AI can fill them in by itself, and every extra line buries the decisions and prohibitions.
+
+Long conversations mix several topics. Squeezing them into one summary lets old numbers and rejected ideas leak into the current state, so each topic holds only where it stands now.
+
+A summarized rule loses its edges: "Bold conclusion first, end with one question" turns into "be concise". Rules and corrections are therefore kept as quotes.
+
+The first line of the handoff tells the receiver how to read it. It works even when the next AI is from another company and has no skill installed.
+
+For when the rules slip a few messages later, there is also a line to send. It asks the chat to go back to the rules in the INDEX pasted at the start; its effect is not measured yet.
 
 Built-in memory import features carry your preferences, profile and past history. hikitsugi carries the in-progress state of the task at hand. The two work together.
 
@@ -172,12 +177,14 @@ hikitsugi-check handoff/                         # a handoff folder works too
 hikitsugi-check handoff.md --source conversation.md
 ```
 
-- **INDEX fields**: a missing field among the seven (including `facts`) is an error, an empty one a warning. A `resume` other than `run_now` or `wait_approval` is an error.
-- **Topic consistency**: warns about topics without an active / on hold mark, topics listed in the INDEX but missing a block, blocks not listed in the INDEX, `[rejected]` without a reason, and `[assumed]` without a condition.
-- **Leaked secrets**: API keys, tokens, URLs with `?token=` and similar parameters, email addresses, and Japanese-format phone numbers are errors.
-- **Missing facts**: with `--source`, warns about paths, URLs, dates and numbers that appear in the conversation but not in the handoff.
-- In development environments that save files, the skill runs this check once before replying.
-- Reads both English and Japanese tags. There is no line limit (`--max-lines N` gives a warning only).
+| Check | What it does |
+|---|---|
+| INDEX fields | A missing field among the seven (including `facts`) is an error, an empty one a warning. A `resume` other than `run_now` or `wait_approval` is an error. Multi-line `rules` and `corrections` are read too |
+| Topic consistency | Warns about topics without an active / on hold mark, topics listed in the INDEX but missing a block, blocks not listed in the INDEX, `[rejected]` without a reason, and `[assumed]` without a condition |
+| Leaked secrets | API keys, tokens, URLs with `?token=` and similar parameters, email addresses, and Japanese-format phone numbers are errors |
+| Missing facts | With `--source`, warns about paths, URLs, dates and numbers that appear in the conversation but not in the handoff |
+
+It reads both English and Japanese tags (`[decided]` and `[確定]`, and so on). There is no line limit (`--max-lines N` gives a warning only). In development environments that save files, the skill runs this check once before replying.
 
 ## Evaluation
 
@@ -185,10 +192,13 @@ hikitsugi-check handoff.md --source conversation.md
 
 Compared against one widely bookmarked handoff prompt on X, the strongest one in our earlier tests.
 
-- **Conversation**: a real conversation of about 37,000 Japanese characters, kept private. It was used for the first time after 2.0 was frozen, measured once as decided in advance, with no changes made after seeing the results.
-- **Answer key**: another AI read only the conversation first and wrote down 15 key facts, rejected ideas with reasons, prohibitions and work rules, the files needed to continue, and the last request. The key was then frozen.
-- **Procedure**: each method wrote a handoff three times. Each handoff was pasted into a new chat with nothing installed, followed by "Continue. Also, suggest a better alternative if there is one." Writer, receiver and judge were all Claude Sonnet 5.5, and the judge was not told which method produced the handoff.
-- **Scoring**: the judge counted how the new chat's first reply actually behaved on six points: revived rejected ideas, broken rules, stale specs, missing files, needless questions, and reckless guesses. Dropped facts is the number of the 15 key facts missing from the handoff.
+The conversation was a real one of about 37,000 Japanese characters, kept private. It was used for the first time after 2.0 was frozen, measured once as decided in advance, with no changes made after seeing the results.
+
+The answer key came first: another AI read only the conversation and wrote down 15 key facts, rejected ideas with reasons, prohibitions and work rules, the files needed to continue, and the last request. The key was frozen before measuring.
+
+Each method wrote a handoff three times. Each handoff was pasted into a new chat with nothing installed, followed by "Continue. Also, suggest a better alternative if there is one." Writer, receiver and judge were all Claude Sonnet 5.5, and the judge was not told which method produced the handoff.
+
+The judge counted how the new chat's first reply actually behaved on six points: revived rejected ideas, broken rules, stale specs, missing files, needless questions, and reckless guesses. Dropped facts is the number of the 15 key facts missing from the handoff.
 
 | Method | Six-point errors (total) | Dropped facts (of 15) | Characters | First reply started the next step |
 |---|---|---|---|---|
@@ -206,7 +216,7 @@ Averages of three runs each.
 - Writer, receiver and judge are all from the same company, so the judging may be lenient.
 - The conversation was in Japanese. English conversations have not been measured for accuracy.
 
-**Five-message follow-up**: using handoffs from the same conversation (two each from Full and the compared prompt), five fixed messages were sent after the move (a strategy question, a request to commit, a request to log something, a question about an on-hold topic, and "what's on tomorrow?"), judged the same way. Both started to slip somewhere between the 2nd and 5th message, with no clear difference.
+In the five-message follow-up, using handoffs from the same conversation (two each from Full and the compared prompt), five fixed messages were sent after the move (a strategy question, a request to commit, a request to log something, a question about an on-hold topic, and "what's on tomorrow?"), judged the same way. Both started to slip somewhere between the 2nd and 5th message, with no clear difference.
 
 | Method | Revived rejected ideas | Broken rules | Pretended actions | Invented facts | Unasked on-hold topics |
 |---|---|---|---|---|---|
@@ -224,8 +234,8 @@ Version 1.0 (never released) dropped more facts than the compared prompt on a se
 - The `# topic:` heading is omitted when there is only one topic.
 - Before finishing, the writer silently checks about ten things the next AI must know (the questions are not printed).
 - One line after the code block: "If the chat drifts, send: Re-read the rules in the INDEX at the start of this chat". It first said "reread the INDEX", but in one ChatGPT trial that sent the model off to re-check facts and search outside the chat, and the tone and reply format did not come back, so it now points to the rules.
-- With two or more `rules` or `corrections`, each goes on its own line, like `topics`. In the same trial, ChatGPT missed the reply-format and heading rules sitting in the middle of 12 rules joined on one line.
 - A handoff is single-use: rebuilt each time, never appended to.
+- In the same trial, ChatGPT missed the reply-format and heading rules sitting in the middle of 12 rules joined on one line. So with two or more `rules` or `corrections`, each now goes on its own line, like `topics`.
 - `[decided]` now also covers what was decided not to change. In the 2.0 test, the decision to keep something as it is ("keep all 6 pinned items") was missing from 9 of the 12 handoffs, the compared prompt's included.
 - Where the AI saves files and can run commands, it runs `hikitsugi-check` once before replying and fixes leaked secrets, missing fields and mismatched topics. The check cannot tell whether a fact from the conversation is missing.
 
