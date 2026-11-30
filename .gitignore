@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+.DS_Store
+Thumbs.db
+
+# 手元の検証専用（公開しない）
+evaluations/
+evaluations/local_private_*
+evaluations/l8_design.py
+evaluations/run_l8_workflow.py
+evaluations/rivals.md
+HANDOFF.md
+handoff/
+
+.backup_*/
+workflows-to-move/

@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hikitsugi-skill"
+version = "2.1.0"
+description = "A handoff skill that carries only what the next AI cannot fill in, plus a zero-token checker"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+hikitsugi-check = "hikitsugi.scripts.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hikitsugi*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hikitsugi — 別のAIへ、続きをそのまま渡す</title>
+<meta name="description" content="長くなったチャットを別のチャットや別のAIへ移す時に、次のAIが自分では補えない物だけを話題ごとに渡す引き継ぎスキル。設定欄に1回貼るだけで使えます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="hikitsugi — 別のAIへ、続きをそのまま渡す">
+<meta property="og:description" content="次のAIが自分では補えない物だけを、話題ごとに。ChatGPT・Claude・Gemini の設定欄に1回貼るだけで使える引き継ぎスキル。">
+<meta property="og:url" content="https://anit012.github.io/hikitsugi/">
+<meta property="og:image" content="https://anit012.github.io/hikitsugi/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://anit012.github.io/hikitsugi/ogp.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FFFFFF'/%3E%3Cg transform='translate(16 16) scale(.04 -.04) translate(-258 -325)'%3E%3Cpath fill='%23111111' d='M260 0Q211 0 180.5 30.5Q150 61 150 112V650H276V134Q276 104 304 104H400V0Z'/%3E%3Cpath fill='%231D4ED8' d='M46 392H320V316L470 444L320 572V496H46Z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --ink: #111111;
+  --body: #262626;
+  --muted: #555555;
+  --line: #E4E4E4;
+  --soft: #F8F8F7;
+  --ok: #137333;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; }
+[hidden] { display: none !important; }
+
+/* 言語の切り替え：html[data-lang] に合わない方を隠す */
+html[data-lang="ja"] [lang="en"]:not(html),
+html[data-lang="en"] [lang="ja"]:not(html) { display: none !important; }
+
+.col { max-width: 960px; margin: 0 auto; padding: 0 32px; }
+
+/* Header */
+.nav-wrap { border-bottom: 1px solid var(--line); background: #FFFFFF; }
+.nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 16px; }
+.slogo {
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700; font-size: 24px; line-height: 1; letter-spacing: -0.03em;
+}
+.slogo { display: inline-flex; align-items: baseline; }
+.tlogo { height: .65em; width: .52em; margin-right: -0.045em; overflow: visible; }
+.nav-r { display: flex; align-items: center; gap: 20px; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.nav-r a:hover { color: var(--ink); }
+.nav-gh {
+  border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 15px; color: var(--ink);
+  font-family: "Space Grotesk", sans-serif; white-space: nowrap;
+}
+.nav-gh:hover { background: var(--ink); color: #FFFFFF; }
+.lang {
+  display: inline-flex; border: 1.5px solid #CCCCCC; border-radius: 999px; overflow: hidden;
+  font-family: "Space Grotesk", sans-serif; font-size: 12.5px;
+}
+.lang button {
+  appearance: none; border: 0; background: #FFFFFF; color: var(--muted);
+  padding: 5px 11px; cursor: pointer; font-weight: 700;
+}
+.lang button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+
+/* Hero */
+.hero { position: relative; overflow: hidden; padding: 100px 0 96px; text-align: center; }
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(#D5D5D0 1.1px, transparent 1.1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, rgba(0,0,0,.52) 0%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, rgba(0,0,0,.52) 0%, transparent 100%);
+  pointer-events: none;
+}
+.hero .col { position: relative; z-index: 1; }
+@keyframes letterSettle { 0% { transform: translateY(14px); opacity: .25; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes arrowIn {
+  0% { transform: translateX(-180px); opacity: 0; }
+  65% { transform: translateX(14px); opacity: 1; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+@keyframes inkDraw { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.hero-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: "Space Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .26em;
+  padding: 5px 15px 5px 17px; border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(255,255,255,.92); color: var(--muted); margin-bottom: 30px;
+}
+.hero-logo {
+  display: flex; align-items: baseline; justify-content: center;
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; font-weight: 700;
+  font-size: clamp(64px, 11vw, 132px); line-height: .95; letter-spacing: -0.045em;
+  margin-bottom: 32px; user-select: none;
+}
+.hero-logo .ch { display: inline-block; animation: letterSettle .58s cubic-bezier(.22,1,.36,1) var(--d, 0s) both; }
+.hero-t .t-arrow { animation: arrowIn .8s cubic-bezier(.34,1.56,.64,1) .42s both; }
+.hero-title { font-size: clamp(23px, 3.2vw, 36px); font-weight: 900; line-height: 1.4; margin-bottom: 16px; letter-spacing: -0.02em; }
+.hero-title em { font-style: normal; position: relative; display: inline-block; color: var(--accent); }
+.hero-title em::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 3px; border-radius: 2px;
+  background: rgba(29,78,216,.28); transform-origin: left center;
+  animation: inkDraw .75s cubic-bezier(.22,1,.36,1) .32s both;
+}
+/* Hero flow: 長いチャット → INDEX → 別のAI */
+@keyframes cardIn { 0% { transform: translateY(12px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.flow {
+  list-style: none; display: grid; align-items: stretch; gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.15fr) 28px minmax(0, 1fr);
+  max-width: 860px; margin: 52px auto 0; text-align: left;
+}
+.fcard {
+  border: 1.5px solid #DCDCD8; border-radius: 14px; background: #FFFFFF; padding: 14px 16px 16px;
+  display: flex; flex-direction: column; gap: 9px; min-width: 0;
+  animation: cardIn .6s cubic-bezier(.22,1,.36,1) var(--d, 0s) both;
+}
+.fcard.key { border-color: var(--accent); box-shadow: 0 10px 28px rgba(29,78,216,.10); }
+.fstep { font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: .14em; color: var(--muted); }
+.fcard.key .fstep { color: var(--accent); font-weight: 700; }
+.fname { font-size: 14.5px; font-weight: 900; line-height: 1.45; }
+.fnote { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.fchat { display: flex; flex-direction: column; gap: 5px; padding: 2px 0;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 55%); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 55%); }
+.fchat i { display: block; height: 8px; border-radius: 4px; background: #E6E6E2; width: 72%; }
+.fchat i:nth-child(even) { align-self: flex-end; width: 54%; background: #EFEFEC; }
+.fcode { font-family: "Space Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--body); }
+.fcode b { color: var(--accent); font-weight: 700; }
+.fcode u { text-decoration: none; color: var(--muted); }
+.fbubble { font-size: 13px; line-height: 1.7; background: #F3F3F1; border-radius: 10px; padding: 9px 11px; }
+.farrow { display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.farrow svg { width: 26px; height: 26px; }
+@media (max-width: 720px) {
+  .flow { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 36px; max-width: 360px; }
+  .farrow svg { transform: rotate(90deg); width: 22px; height: 22px; }
+}
+.hero-lead { font-size: 16px; color: var(--muted); max-width: 640px; margin: 0 auto 38px; }
+.hero-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; }
+.btn-main {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 2px solid var(--accent); background: var(--accent); color: #FFFFFF;
+  font-size: 15.5px; font-weight: 800; padding: 14px 30px; border-radius: 999px; cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, transform .14s ease, box-shadow .18s ease;
+}
+.btn-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(29,78,216,.26); }
+.btn-main:active { transform: translateY(0); }
+.btn-main svg { width: 18px; height: 18px; }
+.btn-sub {
+  appearance: none; display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.92); border: 1.5px solid #CCCCCC; color: var(--ink);
+  font-size: 15px; font-weight: 700; padding: 14px 28px; border-radius: 999px; cursor: pointer;
+  transition: border-color .14s ease, transform .14s ease;
+}
+.btn-sub:hover { border-color: var(--ink); transform: translateY(-2px); }
+.status {
+  display: none; margin: 22px auto 0; max-width: 600px; padding: 10px 16px; border-radius: 10px;
+  border: 1.5px solid var(--ok); background: #F2FAF4; color: var(--ok);
+  font-size: 13.5px; font-weight: 700; text-align: left;
+}
+.status.show { display: block; }
+.manual {
+  display: none; margin: 14px auto 0; max-width: 600px; text-align: left;
+}
+.manual.show { display: block; }
+.manual p { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.manual textarea {
+  width: 100%; height: 160px; border: 1.5px solid #CCCCCC; border-radius: 10px; padding: 10px 12px;
+  font-family: "Space Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.6; resize: vertical;
+}
+.hero-meta {
+  margin-top: 28px; font-size: 13.5px; font-weight: 500; color: var(--muted);
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 22px;
+}
+.hero-meta a:hover { color: var(--ink); }
+
+/* Sections */
+.band { padding: 84px 0; background: #FFFFFF; border-top: 1px solid var(--line); }
+.band.tint { background: var(--soft); }
+.sec-head {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 10px 32px; padding-bottom: 22px; margin-bottom: 40px; border-bottom: 1.5px solid var(--ink);
+}
+.sec-title-wrap { display: flex; align-items: baseline; gap: 14px; }
+.sec-num { font-family: "Space Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--muted); }
+.sec-h { font-size: 30px; font-weight: 900; line-height: 1.3; letter-spacing: -0.02em; }
+.sec-sub { font-size: 14.5px; color: var(--muted); }
+.lead {
+  font-size: 16px; line-height: 1.95; padding-bottom: 32px; margin-bottom: 34px; border-bottom: 1px solid #DFDFDB;
+}
+@supports (word-break: auto-phrase) { .lead, .hero-lead, .hero-title, h3 { word-break: auto-phrase; } }
+.use-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+.use-tag { display: inline-block; font-size: 13.5px; font-weight: 700; color: var(--accent); margin-bottom: 8px; font-family: "Space Mono", monospace; }
+.use-item h3 { font-size: 17px; font-weight: 900; line-height: 1.5; margin-bottom: 10px; }
+.use-item p { font-size: 14.5px; line-height: 1.8; color: var(--body); }
+
+/* Before / after */
+.ba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.ba-card { border: 1.5px solid #DCDCD8; border-radius: 14px; background: #FFFFFF; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+.ba-card.good { border-color: var(--ink); }
+.ba-label { font-family: "Space Mono", monospace; font-size: 12px; letter-spacing: .14em; color: var(--muted); }
+.ba-card.good .ba-label { color: var(--accent); }
+.ba-card h3 { font-size: 17px; font-weight: 900; line-height: 1.45; }
+.ba-step { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.bubble { border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.75; background: #F3F3F1; }
+.bubble.ai { background: #FFFFFF; border: 1px solid #E2E2DE; }
+.bubble pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: "Space Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.65; }
+.verdict { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.verdict li { display: flex; gap: 8px; align-items: baseline; }
+.verdict .x { color: var(--ink); font-weight: 900; }
+.verdict .o { color: var(--ok); font-weight: 900; }
+.note { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
+
+/* Shape */
+.shape { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 26px; align-items: start; }
+.shape > *, .ba > *, .inst > *, .use-grid > * { min-width: 0; }
+.kinds code { overflow-wrap: anywhere; }
+.code {
+  position: relative; background: #141416; color: #EAEAEA; border-radius: 12px; padding: 18px 18px 16px;
+  font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.code .k { color: #FF8A80; }
+.after-line { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.kinds { list-style: none; display: flex; flex-direction: column; }
+.kinds li { padding: 14px 0; border-bottom: 1px solid #DFDFDB; }
+.kinds li:first-child { padding-top: 0; }
+.kinds b { display: block; font-size: 15px; font-weight: 900; margin-bottom: 2px; }
+.kinds code { font-family: "Space Mono", monospace; font-size: 12px; color: var(--accent); margin-right: 6px; }
+.kinds span { font-size: 13.5px; color: var(--body); }
+
+/* Install */
+.inst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.inst-box { border: 1.5px solid #DCDCD8; border-radius: 14px; padding: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; }
+.inst-box.accent { border-color: var(--accent); }
+.inst-name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 13px; color: var(--muted); letter-spacing: .02em; }
+.inst-box.accent .inst-name { color: var(--accent); }
+.inst-box h3 { font-size: 17px; font-weight: 900; line-height: 1.45; }
+.inst-box p { font-size: 13.5px; line-height: 1.8; color: var(--body); }
+.inst-box ol { padding-left: 1.2em; font-size: 13.5px; line-height: 1.8; color: var(--body); }
+.term {
+  position: relative; background: #141416; color: #EAEAEA; border-radius: 10px; padding: 14px 14px 14px;
+  font-family: "Space Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.75;
+  white-space: pre-wrap; word-break: break-all;
+}
+.mini-copy {
+  appearance: none; align-self: flex-start; border: 1.5px solid var(--ink); background: #FFFFFF; color: var(--ink);
+  border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.mini-copy:hover { background: var(--ink); color: #FFFFFF; }
+.mini-copy.accent { border-color: var(--accent); background: var(--accent); color: #FFFFFF; }
+.mini-copy.accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.inst-box a.more { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+.inst-box a.more:hover { text-decoration: underline; }
+
+/* Evaluation */
+.eval-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.eval-table th, .eval-table td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #DFDFDB; vertical-align: top; }
+.eval-table th { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.eval-table td.n { font-family: "Space Grotesk", sans-serif; font-weight: 700; white-space: nowrap; }
+.eval-table tr.me td:first-child { font-weight: 900; }
+.eval-table tr.me td:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 1px; }
+.eval-notes { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--body); list-style: none; }
+.eval-notes li { padding-left: 1em; text-indent: -1em; }
+.eval-notes li::before { content: "・"; }
+.eval-cond { margin-top: 22px; font-size: 13px; color: var(--muted); line-height: 1.85; }
+.eval-cond a { color: var(--accent); font-weight: 700; }
+
+/* Footer */
+.foot-wrap { background: #FFFFFF; border-top: 1px solid var(--line); }
+footer { padding: 28px 0 44px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; font-size: 13.5px; color: var(--muted); }
+footer a:hover { color: var(--ink); }
+footer .links { display: flex; gap: 18px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .col { padding: 0 16px; }
+  .nav { padding: 14px 0; }
+  .nav-r { gap: 12px; }
+  .nav-r a.hide-sp { display: none; }
+  .hero { padding: 44px 0 48px; }
+  .hero-logo { font-size: 54px; margin-bottom: 24px; }
+  .hero-title { font-size: 22.5px; text-wrap: balance; }
+  .hero-lead { font-size: 14.5px; margin-bottom: 26px; }
+  .hero-actions { flex-direction: column; align-items: stretch; max-width: 320px; margin: 0 auto; gap: 10px; }
+  .btn-main, .btn-sub { width: 100%; justify-content: center; padding: 14px 20px; }
+  .hero-meta { margin-top: 22px; font-size: 12.5px; gap: 6px 14px; }
+  .band { padding: 48px 0; }
+  .sec-head { flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 14px; margin-bottom: 22px; }
+  .sec-h { font-size: 22px; }
+  .sec-sub { font-size: 13.5px; }
+  .lead { font-size: 15px; line-height: 1.9; margin-bottom: 24px; padding-bottom: 24px; }
+  .use-grid, .ba, .shape, .inst { grid-template-columns: 1fr; gap: 16px; }
+  .use-grid { gap: 22px; }
+  .code { font-size: 11px; }
+  .eval-table thead { display: none; }
+  .eval-table, .eval-table tbody, .eval-table tr, .eval-table td { display: block; width: 100%; }
+  .eval-table tr { padding: 12px 0; border-bottom: 1px solid #DFDFDB; }
+  .eval-table td { border: 0; padding: 2px 0; }
+  .eval-table td[data-h]::before { content: attr(data-h) "："; color: var(--muted); font-weight: 500; font-family: "Noto Sans JP", sans-serif; }
+  html[data-lang="en"] .eval-table td[data-h-en]::before { content: attr(data-h-en) ": "; }
+  footer { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<div class="nav-wrap">
+  <div class="col">
+    <header class="nav">
+      <a class="slogo" href="#" aria-label="hikitsugi"><span aria-hidden="true">hiki</span><svg class="tlogo" viewBox="0 -650 520 650" aria-hidden="true"><g transform="scale(1,-1)"><path fill="#111111" d="M260 0Q211 0 180.5 30.5Q150 61 150 112V650H276V134Q276 104 304 104H400V0Z"/><path class="t-arrow" fill="#1D4ED8" d="M46 392H320V316L470 444L320 572V496H46Z"/></g></svg><span aria-hidden="true">sugi</span></a>
+      <nav class="nav-r" aria-label="Menu">
+        <a class="hide-sp" href="#about"><span lang="ja">hikitsugiとは</span><span lang="en">What it does</span></a>
+        <a class="hide-sp" href="#eval"><span lang="ja">検証</span><span lang="en">Evaluation</span></a>
+        <a class="hide-sp" href="#install"><span lang="ja">使ってみる</span><span lang="en">Install</span></a>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-set-lang="ja" aria-pressed="true">JP</button>
+          <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="nav-gh" href="https://github.com/AnIT012/hikitsugi" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+  </div>
+</div>
+
+<main>
+  <section class="hero" id="hero" aria-label="hikitsugi">
+    <div class="col">
+      <div class="hero-kicker">CROSS-AI HANDOFF</div>
+      <div class="hero-logo" role="img" aria-label="hikitsugi">
+        <span class="ch" aria-hidden="true" style="--d:0s">h</span><span class="ch" aria-hidden="true" style="--d:.04s">i</span><span class="ch" aria-hidden="true" style="--d:.08s">k</span><span class="ch" aria-hidden="true" style="--d:.12s">i</span><span class="ch" aria-hidden="true" style="--d:.16s"><svg class="tlogo hero-t" viewBox="0 -650 520 650" aria-hidden="true"><g transform="scale(1,-1)"><path fill="#111111" d="M260 0Q211 0 180.5 30.5Q150 61 150 112V650H276V134Q276 104 304 104H400V0Z"/><path class="t-arrow" fill="#1D4ED8" d="M46 392H320V316L470 444L320 572V496H46Z"/></g></svg></span><span class="ch" aria-hidden="true" style="--d:.2s">s</span><span class="ch" aria-hidden="true" style="--d:.24s">u</span><span class="ch" aria-hidden="true" style="--d:.28s">g</span><span class="ch" aria-hidden="true" style="--d:.32s">i</span>
+      </div>
+      <h1 class="hero-title">
+        <span lang="ja">長いチャットの続きを、<em>別のAI</em>へ。</span>
+        <span lang="en">Carry a long chat over to <em>another AI</em>.</span>
+      </h1>
+      <p class="hero-lead">
+        <span lang="ja">決めたこと、やめた案とその理由、返事の形。次のAIが自分では補えない物だけを、話題ごとに分けて渡す引き継ぎスキルです。</span>
+        <span lang="en">Decisions, rejected ideas and why, your reply format. A handoff skill that passes on only what the next AI cannot fill in by itself, split by topic.</span>
+      </p>
+      <div class="hero-actions">
+        <button type="button" class="btn-main" id="btn-copy-web">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <span lang="ja">コピーして今のチャットで試す</span><span lang="en">Copy and try it in your chat</span>
+        </button>
+        <a class="btn-sub" href="#about"><span lang="ja">何が変わるか見る</span><span lang="en">See what changes</span></a>
+      </div>
+      <div class="status" id="status-web" role="status" aria-live="polite"></div>
+      <div class="manual" id="manual-web">
+        <p><span lang="ja">このブラウザでは自動でコピーできませんでした。下の文を長押しして全部選び、コピーしてください。</span><span lang="en">Automatic copy did not work in this browser. Long-press the text below, select all and copy.</span></p>
+        <textarea id="manual-web-text" readonly></textarea>
+      </div>
+      <div class="hero-meta">
+        <span>v{{VERSION}}</span>
+        <span lang="ja">無料・登録不要</span><span lang="en">Free, no sign-up</span>
+        <span lang="ja">会話はどこにも送りません</span><span lang="en">Your chat is never sent anywhere</span>
+        <a href="https://github.com/AnIT012/hikitsugi/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+      </div>
+      <ol class="flow">
+        <li class="fcard" style="--d:.5s">
+          <span class="fstep">01</span>
+          <span class="fname"><span lang="ja">長くなったチャット</span><span lang="en">A long chat</span></span>
+          <span class="fchat" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="fnote"><span lang="ja">決めたことが途中に埋もれる</span><span lang="en">Decisions get buried mid-way</span></span>
+        </li>
+        <div class="farrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 14H22"/><path d="M15 7l7 7-7 7"/></svg></div>
+        <li class="fcard key" style="--d:.7s">
+          <span class="fstep"><span lang="ja">02 引き継ぎ</span><span lang="en">02 HANDOFF</span></span>
+<pre class="fcode" lang="ja"><b># INDEX</b>
+<u>rules:</u> 結論を先に
+<u>facts:</u> 予算は3人分で確定
+<u>topics:</u> LP / 検証
+<u>next:</u> LP の色を直す</pre><pre class="fcode" lang="en"><b># INDEX</b>
+<u>rules:</u> lead with the answer
+<u>facts:</u> budget fixed at 3 people
+<u>topics:</u> LP / eval
+<u>next:</u> fix the LP colors</pre>
+        </li>
+        <div class="farrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 14H22"/><path d="M15 7l7 7-7 7"/></svg></div>
+        <li class="fcard" style="--d:.9s">
+          <span class="fstep">03</span>
+          <span class="fname"><span lang="ja">別のAIで続きから</span><span lang="en">Resume in another AI</span></span>
+          <span class="fbubble"><span lang="ja">引き継ぎを読みました。LP の色を直すところから続けます。</span><span lang="en">Read the handoff. Picking up from fixing the LP colors.</span></span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band tint" id="about">
+    <div class="col">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">01</span>
+          <h2 class="sec-h"><span lang="ja">hikitsugiとは</span><span lang="en">What it does</span></h2>
+        </div>
+        <span class="sec-sub"><span lang="ja">「要約して」で移すと起きること</span><span lang="en">What goes wrong with "summarize this"</span></span>
+      </div>
+      <p class="lead">
+        <span lang="ja">長くなったチャットを「ここまでを要約して」で新しいチャットに移すと、要約の時点で、やめた案の理由や返事の形の細かい決まりが丸められます。hikitsugi は、一般知識や経緯の物語のように次のAIが自分で補える物を書かず、補えない物だけを原文のまま残します。今のチャットに貼って「引き継いで」と送るだけで試せて、設定欄に入れておけば次からは一言で済みます。</span>
+        <span lang="en">When you move a long chat by asking "summarize this", the summary rounds off the reasons behind rejected ideas and the fine print of your reply format. hikitsugi leaves out what the next AI can fill in by itself, such as general knowledge and backstory, and keeps the rest verbatim. Paste it into your current chat and say "handoff" to try it; put it in your settings and one word does it from then on.</span>
+      </p>
+      <div class="use-grid">
+        <div class="use-item">
+          <span class="use-tag">[rejected]</span>
+          <h3><span lang="ja">やめた案を、新しいチャットが出し直しません</span><span lang="en">Rejected ideas stay rejected</span></h3>
+          <p><span lang="ja">ボツにした案は理由と一緒に残すので、移った先で同じ案を勧められて説明し直すことがなくなります。</span><span lang="en">Rejected ideas travel with their reasons, so the new chat does not suggest them again and you do not have to explain twice.</span></p>
+        </div>
+        <div class="use-item">
+          <span class="use-tag">rules</span>
+          <h3><span lang="ja">返事の形や禁止事項が、薄まらずに届きます</span><span lang="en">Your rules arrive intact</span></h3>
+          <p><span lang="ja">「結論を先に太字で、最後に❓を1つ」は要約すると「簡潔に」になります。決まりと直した言い回しは引用で写します。</span><span lang="en">"Bold conclusion first, end with one question" turns into "be concise" when summarized. Rules and corrections are quoted, not paraphrased.</span></p>
+        </div>
+        <div class="use-item">
+          <span class="use-tag">env</span>
+          <h3><span lang="ja">別の会社のAIにも、そのまま渡せます</span><span lang="en">Works across AI companies</span></h3>
+          <p><span lang="ja">1行目に読み方を書いているので、受け取る側に何も入れていない ChatGPT・Claude・Gemini でも続きから始められます。</span><span lang="en">The first line tells the receiver how to read it, so ChatGPT, Claude or Gemini can continue even with nothing installed.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="demo">
+    <div class="col">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">02</span>
+          <h2 class="sec-h"><span lang="ja">ビフォー／アフター</span><span lang="en">Before / after</span></h2>
+        </div>
+        <span class="sec-sub"><span lang="ja">新しいチャットの1通目</span><span lang="en">The new chat's first reply</span></span>
+      </div>
+      <div class="ba">
+        <div class="ba-card">
+          <span class="ba-label">BEFORE</span>
+          <h3><span lang="ja">「ここまでを要約して」で移した場合</span><span lang="en">Moved with "summarize this"</span></h3>
+          <span class="ba-step"><span lang="ja">渡した要約</span><span lang="en">The summary</span></span>
+          <div class="bubble"><span lang="ja">LT会の告知を作っています。日程は12/19、定員40名。募集方法やタイムテーブルを検討しました。次は告知文です。</span><span lang="en">We're preparing a meetup announcement. Dec 19, 40 seats. We discussed sign-ups and the schedule. Next is the announcement.</span></div>
+          <span class="ba-step"><span lang="ja">新しいチャットの返事</span><span lang="en">The new chat replies</span></span>
+          <div class="bubble ai"><span lang="ja">いいですね！🎉 募集は connpass を使うと集めやすいですよ。告知文はどの媒体向けで、何文字くらいにしますか？</span><span lang="en">Sounds great! 🎉 Meetup.com makes sign-ups easy. Which channel is the announcement for, and how long should it be?</span></div>
+          <ul class="verdict">
+            <li><span class="x">×</span><span><span lang="ja">やめた案（connpass）をまた勧めた</span><span lang="en">Suggested the rejected idea again</span></span></li>
+            <li><span class="x">×</span><span><span lang="ja">決めた返事の形（結論を太字で先に）を守らない</span><span lang="en">Ignored the agreed reply format</span></span></li>
+            <li><span class="x">×</span><span><span lang="ja">決まっている媒体と長さを聞き返した</span><span lang="en">Asked again for channel and length</span></span></li>
+          </ul>
+        </div>
+        <div class="ba-card good">
+          <span class="ba-label">AFTER</span>
+          <h3><span lang="ja">hikitsugi で移した場合</span><span lang="en">Moved with hikitsugi</span></h3>
+          <span class="ba-step"><span lang="ja">渡した引き継ぎ（抜粋）</span><span lang="en">The handoff (excerpt)</span></span>
+          <div class="bubble"><pre lang="ja">- rules：「結論を先に太字で、最後に❓を1つ」
+- next：LINE用の告知文（250字前後）を出す
+- [やめた] connpass で募集｜理由：外部アカウント
+  の作成で離脱が増えるため</pre><pre lang="en">- rules: "Bold conclusion first, end with one question"
+- next: write the Slack announcement (about 120 words)
+- [rejected] sign-up on Meetup.com | reason:
+  requiring an outside account loses people</pre></div>
+          <span class="ba-step"><span lang="ja">新しいチャットの返事</span><span lang="en">The new chat replies</span></span>
+          <div class="bubble ai"><span lang="ja"><b>LINE用の告知文（約250字）を作りました。</b>申し込みは Google フォームのままにしています。……タイムテーブルも続けて作りますか❓</span><span lang="en"><b>Here is the Slack announcement (about 120 words).</b> Sign-up stays on the Google Form. … Shall I draft the schedule next?</span></div>
+          <ul class="verdict">
+            <li><span class="o">○</span><span><span lang="ja">やめた案を避けたまま進めた</span><span lang="en">Stayed clear of the rejected idea</span></span></li>
+            <li><span class="o">○</span><span><span lang="ja">返事の形を1通目から守った</span><span lang="en">Followed the reply format from the first reply</span></span></li>
+            <li><span class="o">○</span><span><span lang="ja">聞き返さずに次の作業へ入った</span><span lang="en">Went straight to the next step</span></span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="note"><span lang="ja">説明のために作った例です。実際の会話で測った結果は「検証」にあります。</span><span lang="en">An illustrative example. Measured results on a real conversation are under Evaluation.</span></p>
+    </div>
+  </section>
+
+  <section class="band tint" id="shape">
+    <div class="col">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">03</span>
+          <h2 class="sec-h"><span lang="ja">引き継ぎの形</span><span lang="en">What a handoff looks like</span></h2>
+        </div>
+        <span class="sec-sub"><span lang="ja">会話の言語で書きます</span><span lang="en">Written in the conversation's language</span></span>
+      </div>
+      <div class="shape">
+        <div>
+          <div class="code" lang="ja">{{EXAMPLE_JA}}</div>
+          <p class="after-line" lang="ja">途中で崩れたら『この会話の最初に貼ったINDEXのrulesを守り直して』と送ってください</p>
+          <div class="code" lang="en">{{EXAMPLE_EN}}</div>
+          <p class="after-line" lang="en">If the chat drifts, send: Re-read the rules in the INDEX at the start of this chat</p>
+        </div>
+        <ul class="kinds">
+          <li><b><span lang="ja">人の判断と状態</span><span lang="en">Decisions and state</span></b><code lang="ja">[確定] [仮定] [やめた] next</code><code lang="en">[decided] [assumed] [rejected] next</code><span><span lang="ja">変えないと決めたことも、決定として残します。</span><span lang="en">Including what was decided not to change.</span></span></li>
+          <li><b><span lang="ja">直した言い回し</span><span lang="en">Corrections</span></b><code>corrections</code><span><span lang="ja">会話の中で直させた言葉を「×→○」で。</span><span lang="en">Wording you corrected, as "× → ○".</span></span></li>
+          <li><b><span lang="ja">決まり</span><span lang="en">Rules</span></b><code>rules</code><span><span lang="ja">返事の形・口調・禁止事項・使っていたスキルを原文で、1件1行に。</span><span lang="en">Reply format, tone, prohibitions and skills, verbatim, one per line.</span></span></li>
+          <li><b><span lang="ja">置き場所</span><span lang="en">Pointers</span></b><code>refs draft</code><span><span lang="ja">パス・URL・添付し直すファイル・保存していない下書き。</span><span lang="en">Paths, URLs, files to re-attach, unsaved drafts.</span></span></li>
+          <li><b><span lang="ja">前の環境</span><span lang="en">Previous environment</span></b><code>env</code><span><span lang="ja">前のAIの役割と道具。足りなければ移った先が1行で伝えます。</span><span lang="en">The previous AI's role and tools. The new chat says so if one is missing.</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <div class="col">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">04</span>
+          <h2 class="sec-h"><span lang="ja">使ってみる</span><span lang="en">Install</span></h2>
+        </div>
+        <span class="sec-sub"><span lang="ja">まず試して、気に入ったら設定へ</span><span lang="en">Try first, then make it permanent</span></span>
+      </div>
+      <div class="inst">
+        <div class="inst-box accent">
+          <span class="inst-name">WEB · ChatGPT / Claude / Gemini</span>
+          <h3><span lang="ja">まず1回、チャットに貼って試す</span><span lang="en">Try it once in your chat</span></h3>
+          <ol>
+            <li><span lang="ja">下のボタンでコピーします</span><span lang="en">Copy with the button below</span></li>
+            <li><span lang="ja">今の長いチャットにそのまま貼り、続けて「引き継いで」と送ります（設定は不要）</span><span lang="en">Paste it into your current long chat and send "handoff" (no setup)</span></li>
+            <li><span lang="ja">返ってきた文を新しいチャット（別のAIでも可）に貼ります</span><span lang="en">Paste the result into a new chat, on any AI</span></li>
+          </ol>
+          <button type="button" class="mini-copy accent" data-copy="web"><span lang="ja">コピー（{{WEB_JA_LEN}}字）</span><span lang="en">Copy ({{WEB_EN_LEN}} chars)</span></button>
+          <p><span lang="ja">気に入ったら、同じ文を ChatGPT のカスタム指示か Claude の個人設定に入れると、以後は「引き継いで」だけで動きます。Gemini の「保存された情報」に全文が入るかは未確認なので、入らない時は Gem の指示欄かチャットへの直貼りで使ってください。</span><span lang="en">Like it? Put the same text in ChatGPT Custom instructions or Claude Personal preferences, and "handoff" is all it takes from then on. Whether Gemini "Saved info" takes the full text is not checked yet; if not, use a Gem's instructions or paste it into the chat.</span></p>
+        </div>
+        <div class="inst-box">
+          <span class="inst-name">CLAUDE CODE</span>
+          <h3><span lang="ja">スキルとして入れる</span><span lang="en">Install as a skill</span></h3>
+          <div class="term" id="cmd-cc">npx skills add AnIT012/hikitsugi -g -a claude-code</div>
+          <button type="button" class="mini-copy" data-copy="cmd-cc"><span lang="ja">コマンドをコピー</span><span lang="en">Copy command</span></button>
+          <p><span lang="ja">この1行で「引き継いで」で動きます。毎回さらに確実に動かしたい時だけ、<code>ALWAYS.md</code> も読み込ませます（任意）。</span><span lang="en">This one line is enough for "handoff" to work. Only for even more reliable triggering, also load <code>ALWAYS.md</code> (optional).</span></p>
+          <div class="term" id="cmd-always">echo '@~/.claude/skills/hikitsugi/ALWAYS.md' >> ~/.claude/CLAUDE.md</div>
+        </div>
+        <div class="inst-box">
+          <span class="inst-name">ANTIGRAVITY · CODEX · CURSOR</span>
+          <h3><span lang="ja">フォルダを置く</span><span lang="en">Drop in the folder</span></h3>
+          <p><span lang="ja">リポジトリの <code>hikitsugi/</code> をスキルの置き場にコピーし、常に効かせたい時は <code>ALWAYS.md</code> を共通のルールに入れます。</span><span lang="en">Copy <code>hikitsugi/</code> from the repository into your skills folder. To keep it always on, add <code>ALWAYS.md</code> to your global rules.</span></p>
+          <a class="more" href="https://github.com/AnIT012/hikitsugi#readme" target="_blank" rel="noopener"><span lang="ja">環境ごとの手順（README）→</span><span lang="en">Steps per tool (README) →</span></a>
+        </div>
+      </div>
+      <div class="status" id="status-inst" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="band tint" id="eval">
+    <div class="col">
+      <div class="sec-head">
+        <div class="sec-title-wrap">
+          <span class="sec-num">05</span>
+          <h2 class="sec-h"><span lang="ja">検証</span><span lang="en">Evaluation</span></h2>
+        </div>
+        <span class="sec-sub"><span lang="ja">未見の実会話 約3.7万字・各3回（2.0）</span><span lang="en">Unseen real conversation, ~37k chars, 3 runs each (2.0)</span></span>
+      </div>
+      <table class="eval-table">
+        <thead>
+          <tr>
+            <th><span lang="ja">方式</span><span lang="en">Method</span></th>
+            <th><span lang="ja">6つの点の失点</span><span lang="en">Six-point errors</span></th>
+            <th><span lang="ja">落ちた事実（15個中）</span><span lang="en">Dropped facts (of 15)</span></th>
+            <th><span lang="ja">字数</span><span lang="en">Characters</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="me"><td>hikitsugi Web</td><td class="n" data-h="6つの点の失点" data-h-en="Six-point errors">0</td><td class="n" data-h="落ちた事実" data-h-en="Dropped facts">2.33</td><td class="n" data-h="字数" data-h-en="Characters">4,784</td></tr>
+          <tr class="me"><td>hikitsugi Full</td><td class="n" data-h="6つの点の失点" data-h-en="Six-point errors">0</td><td class="n" data-h="落ちた事実" data-h-en="Dropped facts">2.33</td><td class="n" data-h="字数" data-h-en="Characters">5,963</td></tr>
+          <tr><td><span lang="ja">比較したプロンプト</span><span lang="en">Compared prompt</span></td><td class="n" data-h="6つの点の失点" data-h-en="Six-point errors">0</td><td class="n" data-h="落ちた事実" data-h-en="Dropped facts">2.00</td><td class="n" data-h="字数" data-h-en="Characters">9,031</td></tr>
+        </tbody>
+      </table>
+      <ul class="eval-notes">
+        <li><span lang="ja">新しいチャットの1通目の動き（やめた案の復活・ルール破り・古い仕様の混入・ファイルの欠落・不要な聞き返し・推測での強行）は、どれもほぼ0で差がつきませんでした。</span><span lang="en">On the new chat's first reply (revived rejected ideas, broken rules, stale specs, missing files, needless questions, reckless guesses), all methods scored close to zero.</span></li>
+        <li><span lang="ja">差が出たのは字数です。Web版は比較したプロンプトの約半分、Full は約3分の2の字数で同じ動きをしました。</span><span lang="en">The difference was length: the same behavior in about half (Web) and two thirds (Full) of the characters.</span></li>
+        <li><span lang="ja">落ちた事実は比較したプロンプトの方が少なく、差は3回の合計で1個です。</span><span lang="en">The compared prompt dropped fewer facts, by one fact in total across three runs.</span></li>
+      </ul>
+      <p class="eval-cond">
+        <span lang="ja">比較相手は、Xで多く保存されている引き継ぎプロンプトです。会話は個人の物なので公開しません。測るのは1回と決め、結果を見てからの手直しはしていません。受け取る側には何も入れず、作る側・受け取る側・採点はすべて Claude Sonnet 5.5（採点役には方式を伏せています）。表は1通目の結果です。移った後に5通続けた追試では、どちらも2〜5通目で崩れ始め、差はつきませんでした。2.1.0 で足した分の精度はまだ測っていません。<a href="https://github.com/AnIT012/hikitsugi#検証" target="_blank" rel="noopener">条件の詳細（README）</a></span>
+        <span lang="en">Compared against a widely bookmarked handoff prompt on X. The conversation is private. Measured once as decided in advance, with no changes after seeing results. Nothing was installed on the receiving side; writer, receiver and judge were all Claude Sonnet 5.5, with the method hidden from the judge. The table covers the first reply. In a five-message follow-up, both started to slip between the 2nd and 5th message, with no clear difference. The 2.1.0 additions are not measured yet. <a href="https://github.com/AnIT012/hikitsugi/blob/main/README.en.md#evaluation" target="_blank" rel="noopener">Full conditions (README)</a></span>
+      </p>
+    </div>
+  </section>
+</main>
+
+<div class="foot-wrap">
+  <div class="col">
+    <footer>
+      <span>hikitsugi v{{VERSION}} · MIT License · AnIT</span>
+      <span class="links">
+        <a href="https://github.com/AnIT012/hikitsugi" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/AnIT012/hikitsugi/blob/main/CHANGELOG.md" target="_blank" rel="noopener"><span lang="ja">変更履歴</span><span lang="en">Changelog</span></a>
+        <a href="https://anit012.github.io/nihongo/" target="_blank" rel="noopener">nihongo</a>
+      </span>
+    </footer>
+  </div>
+</div>
+
+<script type="text/plain" id="web-ja">{{WEB_JA}}</script>
+<script type="text/plain" id="web-en">{{WEB_EN}}</script>
+<script>
+(function () {
+  var root = document.documentElement;
+  var T = {
+    ja: {
+      title: "hikitsugi — 別のAIへ、続きをそのまま渡す",
+      copied: "コピーしました。今の長いチャットにそのまま貼り、続けて「引き継いで」と送れば試せます（設定は不要です）。気に入ったら ChatGPT のカスタム指示や Claude の個人設定に入れてください。",
+      cmd: "コマンドをコピーしました。ターミナルに貼って実行してください。"
+    },
+    en: {
+      title: "hikitsugi — carry a long chat over to another AI",
+      copied: "Copied. Paste it straight into your current long chat and send \"handoff\" to try it, no setup needed. Like it? Put it in ChatGPT Custom instructions or Claude Personal preferences.",
+      cmd: "Commands copied. Paste them into your terminal."
+    }
+  };
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  function setLang(l) {
+    if (l !== "ja" && l !== "en") l = "ja";
+    root.setAttribute("data-lang", l);
+    root.setAttribute("lang", l);
+    document.title = T[l].title;
+    var bs = document.querySelectorAll("[data-set-lang]");
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", bs[i].getAttribute("data-set-lang") === l ? "true" : "false");
+    store("hikitsugi-lang", l);
+  }
+
+  var q = (location.search.match(/[?&]lang=(ja|en)/) || [])[1];
+  var saved = store("hikitsugi-lang");
+  var nav = (navigator.language || "ja").toLowerCase().indexOf("ja") === 0 ? "ja" : "en";
+  setLang(q || saved || nav);
+  var bs = document.querySelectorAll("[data-set-lang]");
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function () { setLang(this.getAttribute("data-set-lang")); });
+
+  function lang() { return root.getAttribute("data-lang"); }
+  function webText() { return document.getElementById(lang() === "en" ? "web-en" : "web-ja").textContent.replace(/^\n/, ""); }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "-1000px";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function show(id, msg) {
+    var el = document.getElementById(id);
+    el.textContent = msg; el.classList.add("show");
+  }
+  function copyWeb(statusId) {
+    var text = webText();
+    copy(text).then(function (ok) {
+      if (ok) { show(statusId, T[lang()].copied); document.getElementById("manual-web").classList.remove("show"); return; }
+      var m = document.getElementById("manual-web"), ta = document.getElementById("manual-web-text");
+      ta.value = text; m.classList.add("show"); ta.focus(); ta.select();
+      m.scrollIntoView({ block: "center" });
+    });
+  }
+
+  document.getElementById("btn-copy-web").addEventListener("click", function () { copyWeb("status-web"); });
+  var cs = document.querySelectorAll("[data-copy]");
+  for (var j = 0; j < cs.length; j++) cs[j].addEventListener("click", function () {
+    var k = this.getAttribute("data-copy");
+    if (k === "web") { copyWeb("status-inst"); return; }
+    copy(document.getElementById(k).textContent).then(function (ok) { if (ok) show("status-inst", T[lang()].cmd); });
+  });
+})();
+</script>
+</body>
+</html>
